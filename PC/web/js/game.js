@@ -381,9 +381,9 @@ function renderFiles(){
 }
 
 function renderReadDefault(){
-  $("#read-title").textContent = "欢迎，临时访客";
+  $("#read-title").textContent = t("read.welcome");
   $("#read-body").innerHTML = `
-    <p>工作站已为你载入归档索引。</p>
+    <p>${t("read.defaultBody")}</p>
     <p>左侧为你可访问的卷宗。请依次读取、记录，并在完成后执行归档。</p>
     <p class="dim">你本来只需要浏览卷宗、看完记录，完成归档，退出系统。</p>
     <p class="dim">——但你可以主动去探索。</p>`;
@@ -455,7 +455,7 @@ function renderReadActionsDefault(){
         + `${esc(cs.label)} · <span style="color:var(--warn)">未完成</span>`
         + `（${pr.done}/${pr.total}）</span>`;
     }else if(pr.ready){
-      html += `<button class="btn" data-archive-case="${esc(cs.id)}">${esc(cs.btnText)}</button>`;
+      html += `<button class="btn" data-archive-case="${esc(cs.id)}">${esc(t("archive.submit").replace("{n}",0).replace("{total}",5).replace("（0/5）","").trim() || cs.btnText)}</button>`;
     }else{
       const parts = [];
       if(pr.missing.length) parts.push(`未读：${pr.missing.join('、')}`);
@@ -481,7 +481,7 @@ function openFile(id){
   if(!f) return;
 
   if(state.level < f.need){
-    $("#read-title").textContent = "访问被拒绝";
+    $("#read-title").textContent = t("read.denied");
     $("#read-body").innerHTML = `
       <p class="glitch">权限不足 / PERMISSION DENIED</p>
       <p>该卷宗受访问限制，当前会话无权读取。</p>
@@ -502,7 +502,7 @@ function openFile(id){
       return !(c && c.pending);   // pending 案件不算未完成
     });
     if(missing.length){
-      $("#read-title").textContent = "该卷宗封存中";
+      $("#read-title").textContent = t("read.sealed");
       $("#read-body").innerHTML = `
         <p class="glitch">封存中 / SEALED</p>
         <p>${esc(f.lockedReason || "该卷宗暂未解封。")}</p>
@@ -814,6 +814,61 @@ function openSideCase(id){
   renderReadActionsDefault();
   const pane = $(".panel-read");
   if(pane) pane.scrollTop = 0;
+}
+
+/* ---------- 支线：直接把内容打印到控制台（手机端优先用这个） ----------
+   不依赖阅读区布局，控制台是全屏的，一定能看到。 */
+function openSideCaseInConsole(id){
+  const s = (GAME.sideCases || []).find(x => x.id === id);
+  if(!s) return;
+
+  if(state.level < (s.need || 0)){
+    openConsole();
+    conPrint("", "");
+    conPrintHTML('<span class="fail">' + t("common.noPower") + '</span>');
+    conPrint(`该支线需要更高的会话权限（当前不足 L${s.need || 0}）。`, "fail");
+    return;
+  }
+
+  state.current = id;
+  state.sideDone = state.sideDone || [];
+  const firstTime = !state.sideDone.includes(id);
+  if(firstTime){
+    state.sideDone.push(id);
+    pushLog(`支线完成：${s.title}`);
+    save();
+  }
+
+  openConsole();
+  conPrint("", "");
+  conPrintHTML(`<span class="ok">════ ${esc(s.title)} ════</span>`);
+  conPrint("", "");
+  printHtmlAsConsole(s.body, "sys");
+  conPrint("", "");
+  if(firstTime){
+    conPrintHTML(`<span class="ok">✓ 支线完成 · ${esc(s.rewardLabel)}</span>`);
+  }else{
+    conPrintHTML(`<span class="ok">已解锁 · ${esc(s.rewardLabel)}</span>`);
+  }
+  conPrint("这些词现在可以在「全站检索」里搜到。", "sys");
+  conPrint("", "");
+
+  renderFiles();
+  renderProgress();
+  renderQuests();
+}
+
+/* 把一段 HTML 拆成纯文本逐行打印 */
+function printHtmlAsConsole(html, cls){
+  let text = String(html || "");
+  text = text.replace(/<span class="stamp">[\s\S]*?<\/span>/g, "");
+  text = text.replace(/<\/(p|div|li|h[1-6]|ul|ol)>/gi, "\n");
+  text = text.replace(/<br\s*\/?>/gi, "\n");
+  text = text.replace(/<[^>]+>/g, "");
+  text = text.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  text.split("\n").map(l => l.trim()).forEach(line => {
+    if(line) conPrint(line, cls || "");
+  });
 }
 
 function openRecordings(){
@@ -1445,8 +1500,8 @@ function endGame(kind){
 
   $("#end-body").innerHTML = body.replace(/\{\{VISITOR\}\}/g, visitor);
   $("#end-actions").innerHTML = `
-    <button class="btn" id="end-restart">重新接入工作站</button>
-    <button class="btn btn-sm" id="end-back" style="border-color:var(--line);color:var(--fg-dim)">返回控制台看看</button>`;
+    <button class="btn" id="end-restart">${t("end.restart")}</button>
+    <button class="btn btn-sm" id="end-back" style="border-color:var(--line);color:var(--fg-dim)">${t("end.back")}</button>`;
   showScreen("end");
   const bRestart = $("#end-restart");
   const bBack = $("#end-back");
@@ -2012,13 +2067,7 @@ function doLine(opts){
 
 /* 会话能力的叙述性描述（不暴露等级） */
 function sessionDesc(){
-  switch(state.level){
-    case 0: return "只读归档 · 控制台锁定";
-    case 1: return "卷宗溯源 · 可读取溯源文档";
-    case 2: return "推演引擎 · 可演算干预后果";
-    case 3: return "重定向通道 · 已启用（已标红）";
-    default: return "本线锚定 · 自锚序列已激活";
-  }
+  return t("session." + Math.min(state.level, 4));
 }
 
 /* ============================================================
@@ -2501,7 +2550,7 @@ function initEvents(){
     if(id === "search"){ openSearch(); return; }
     if(id === "recordings"){ openRecordings(); return; }
     // 支线案件
-    if((GAME.sideCases || []).some(s => s.id === id)){ openSideCase(id); return; }
+    if((GAME.sideCases || []).some(s => s.id === id)){ openSideCaseInConsole(id); return; }
     openFile(id);
   });
 
@@ -2557,6 +2606,23 @@ function initEvents(){
   initEvents();
   showScreen("login");
 
+  // 恢复语言设置
+  {
+    const savedLang = (saved && saved.lang) || (GAME.lang) || "zh";
+    CURRENT_LANG = I18N[savedLang] ? savedLang : "zh";
+    GAME.lang = CURRENT_LANG;
+  }
+  // 语言切换按钮
+  setTimeout(()=>{
+    applyI18n();
+    Array.from(document.querySelectorAll("[data-lang]")).forEach(btn => {
+      btn.addEventListener("click", () => {
+        setLang(btn.dataset.lang);
+        pushLog("语言：" + (btn.dataset.lang === "zh" ? "中文" : "English"));
+      });
+    });
+  }, 0);
+
   // 发行版本号统一取自 GAME.version
   const lv = $("#login-ver");
   if(lv) lv.textContent = GAME.version || "";
@@ -2587,19 +2653,19 @@ function showSavedBanner(d){
   if(!box) return;
   const seenN = (d.seen || []).length;
   const bits = [];
-  if(seenN) bits.push(`已读卷宗 ${seenN} 份`);
-  if((d.searchHits || []).length) bits.push(`线索 ${d.searchHits.length} 条`);
-  if(d.archived) bits.push("已归档");
-  const desc = bits.length ? bits.join(" · ") : "空进度";
+  if(seenN) bits.push(t("save.files",{n:seenN}));
+  if((d.searchHits || []).length) bits.push(t("save.lines",{n:d.searchHits.length}));
+  if(d.archived) bits.push(t("save.archived"));
+  const desc = bits.length ? bits.join(" · ") : t("save.empty");
 
   box.innerHTML = `
     <div class="saved-info">
-      <span class="saved-label">检测到上次进度</span>
+      <span class="saved-label">${t("save.detected")}</span>
       <span class="saved-desc">${esc(desc)}</span>
     </div>
     <div class="saved-actions">
-      <button class="btn btn-sm" id="btn-resume">继续上次进度</button>
-      <button class="btn btn-sm btn-danger-ghost" id="btn-delete-save">删除进度</button>
+      <button class="btn btn-sm" id="btn-resume">${t("save.resume")}</button>
+      <button class="btn btn-sm btn-danger-ghost" id="btn-delete-save">${t("save.delete")}</button>
     </div>`;
   box.classList.remove("hidden");
 
@@ -2623,16 +2689,16 @@ function confirmDeleteSave(){
   if(!modal) return;
 
   const titleEl = $("#delete-save-title");
-  if(titleEl) titleEl.textContent = "确认删除进度";
+  if(titleEl) titleEl.textContent = t("save.deleteTitle");
 
   const box = $("#delete-save-body");
   if(box){
     box.innerHTML = `
-      <div class="anchor-target">即将删除本机保存的全部进度</div>
-      <div class="anchor-outcome">已读卷宗、检索线索、归档结论、权限等级将全部清空，<b>不可撤销</b>。</div>
-      <div class="anchor-question">确认删除？</div>
+      <div class="anchor-target">${t("save.deleteBody")}</div>
+      <div class="anchor-outcome">${t("save.deleteWarn")}</div>
+      <div class="anchor-question">${t("save.deleteConfirm")}</div>
       <div class="anchor-actions">
-        <button class="btn btn-danger" id="btn-delete-save-confirm">确认删除</button>
+        <button class="btn btn-danger" id="btn-delete-save-confirm">${t("save.deleteBtn")}</button>
         <button class="btn btn-sm" id="btn-delete-save-cancel"
                 style="border-color:var(--line);color:var(--fg-dim)">取消</button>
       </div>`;

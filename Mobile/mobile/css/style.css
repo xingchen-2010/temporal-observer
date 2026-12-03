@@ -22,6 +22,25 @@
 }
 
 /* ---------- 发行版本号 V1.0.0 ---------- */
+
+/* ---------- 语言切换 ---------- */
+.lang-switch{
+  display:inline-flex; gap:0; margin-left:10px;
+  border:1px solid var(--line-hot); border-radius:2px; overflow:hidden;
+  vertical-align:middle;
+}
+.lang-btn{
+  background:transparent; border:none; cursor:pointer;
+  font-family:var(--font); font-size:11px; letter-spacing:.06em;
+  color:var(--fg-faint); padding:3px 9px;
+  transition:all .16s;
+  min-height:auto;
+}
+.lang-btn:hover{ color:var(--accent); background:rgba(110,245,196,.08); }
+.lang-btn.lang-active{
+  color:var(--bg); background:var(--accent); font-weight:700;
+}
+
 .app-ver{
   display:inline-block;
   font-size:10.5px;
