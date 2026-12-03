@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时空观测工作站 V-07 · V1.0.0</title>
+<link rel="stylesheet" href="css/style.css">
+<!--
+  ============================================================
+  时空观测工作站 V-07  /  前端构建残留
+  构建批次：STATION-V07-BUILD-7-04
+  ------------------------------------------------------------
+  前任观测员遗留下来的东西，有些人不喜欢看源码。
+  如果你正在看这里，说明你比大多数访客看得仔细。
+
+      第一把钥匙：elevate --draft
+
+  输入后卷宗 03、卷宗 04 会被解锁。
+  再往后的路，源码里没有了。
+  ============================================================
+-->
+</head>
+<body>
+
+<div id="crt" class="crt">
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+
+  <main id="stage">
+
+    <!-- ==================== 登录 ==================== -->
+    <section id="screen-login" class="screen active">
+      <div class="login-wrap">
+        <header class="login-head">
+          <div class="sys-mark">◈ 时空观测工作站 <span class="ver">V-07</span><span class="app-ver" id="login-ver">V1.0.0</span></div>
+          <div class="sys-sub">TEMPORAL OBSERVATION TERMINAL — PUBLIC ACCESS NODE</div>
+        </header>
+
+        <div class="notice-bar">
+          本终端为只读归档节点。所有观测行为均被记录。
+        </div>
+
+        <div id="saved-banner" class="saved-banner hidden"></div>
+
+        <form id="login-form" autocomplete="off">
+          <label class="field-label" for="visitor-name">访客姓名 / VISITOR NAME</label>
+          <div class="input-row">
+            <input id="visitor-name" type="text" spellcheck="false" autocomplete="off"
+                   maxlength="20" placeholder="填写你的名字，将记录在归档单上">
+          </div>
+
+          <label class="field-label mt-field" for="access-key">临时访客访问密钥 / ACCESS KEY</label>
+          <div class="input-row">
+            <input id="access-key" type="text" spellcheck="false" autocomplete="off"
+                   class="locked" placeholder="尚未通过守则确认 · 可输入密钥">
+            <button type="submit" class="btn" id="btn-connect">接入</button>
+          </div>
+          <div id="login-lock-note" class="lock-note">
+            <span class="lock-mark">◼</span>
+            接入已锁定：请先完整阅读<b>临时访客观测守则</b>，并在末尾确认「已阅读」。
+            <button id="btn-rules-2" class="link-btn inline" type="button">现在阅读</button>
+          </div>
+          <div class="persist-note">使用正式密钥接入：进度将被保存，下次可继续。</div>
+          <div id="login-error" class="err" role="alert"></div>
+        </form>
+
+        <!-- 褪色小字：密钥提取线索 -->
+        <aside class="faded-note">
+          <div class="note-title">〔档案备注 · 褪色〕</div>
+          <p>批次编号：7-04</p>
+          <p>批次备注：本轮访客，锚定本线，序号跟随工作站版本后缀。</p>
+          <p class="note-dim">（工作站版本：V-07。）</p>
+        </aside>
+
+        <footer class="login-foot">
+          <button id="btn-rules" class="link-btn" type="button">查看临时访客观测守则</button>
+          <span class="sep">｜</span>
+          <span class="faint">因果是双向绑定的。</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== 守则弹层 ==================== -->
+    <div id="modal-rules" class="modal">
+      <div class="modal-box">
+        <h2>临时访客观测守则</h2>
+        <ol class="rules-list">
+          <li>观测员的本职，只负责<b>读取、记录、归档</b>来自各个平行时空的卷宗。</li>
+          <li>严禁扰动时空因果，禁止向任何时间线提交重定向修改。</li>
+          <li>扰动会引发连锁的、不可预估的因果偏移。</li>
+          <li>你不是正式在岗观测员，只是一名临时接入工作站的访客。</li>
+          <li>你的账号初始状态：只读归档。控制台功能未开放。</li>
+          <li>每一名临时访客观测员，都会分配一个独属于自己的时空代号。</li>
+        </ol>
+        <div class="word-root">
+          <span class="faint">附：本局术语对照 ——</span>
+          观测 / observe　｜　观测员 / observer　｜　观测记录片 / observation
+        </div>
+        <div class="confirm-row">
+          <label class="chk">
+            <input type="checkbox" id="chk-read">
+            <span>我已完整阅读上述守则，并同意遵守。</span>
+          </label>
+          <button id="btn-rules-close" class="btn btn-sm" disabled>确认并解锁接入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 自锚高危确认 ==================== -->
+    <div id="modal-anchor" class="modal modal-danger">
+      <div class="modal-box">
+        <h2 id="anchor-title">高危操作确认 / SELF-ANCHOR</h2>
+        <div id="anchor-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 删除进度确认 ==================== -->
+    <div id="modal-delete-save" class="modal modal-danger">
+      <div class="modal-box">
+        <h2 id="delete-save-title">确认删除进度</h2>
+        <div id="delete-save-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 血色眼睛（管理员介入时的上位者视点） ==================== -->
+    <div id="eye-layer" class="eye-layer hidden">
+      <div class="eye-blackout"></div>
+      <div class="eye-wrap">
+        <div class="eye-caption" id="eye-caption">它一直在看</div>
+        <div class="eye-ball">
+          <div class="eye-socket"></div>
+          <div class="eye-iris"></div>
+          <div class="eye-pupil"></div>
+          <div class="eye-glint"></div>
+        </div>
+        <div class="eye-veins"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 归档表（5 条结论） ==================== -->
+    <div id="modal-archive" class="modal">
+      <div class="modal-box modal-archive">
+        <h2 id="archive-title">归档表 / 案件一 · 5 条结论</h2>
+        <p class="archive-lede">填写 5 条结论。全部成立才能归档；证据不足的条目无法填写。</p>
+        <div id="archive-options" class="archive-options"></div>
+        <div id="archive-feedback" class="archive-feedback"></div>
+        <div id="archive-form-note" class="archive-form-note"></div>
+        <div class="archive-foot">
+          <button id="btn-archive-submit" class="btn" type="button" disabled>提交归档表（0/5）</button>
+          <button id="btn-archive-cancel" class="btn btn-sm" type="button"
+                  style="border-color:var(--line);color:var(--fg-dim)">暂不归档</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 主控台 ==================== -->
+    <section id="screen-main" class="screen">
+      <header class="topbar">
+        <div class="brand">◈ T.O.B.<span class="ver">V-07</span></div>
+        <div class="who">
+          <span class="label">归档者</span> <span id="who-name">NOX</span><span id="who-ver" class="app-ver app-ver-who">V1.0.0</span>
+          <span class="label">接入</span> <span id="level-badge" class="level">只读会话</span>
+        </div>
+      </header>
+
+      <!-- 管理员欢迎横幅（仅在管理员通道显示） -->
+      <div id="admin-banner" class="admin-banner hidden">
+        <span class="admin-banner-mark">◈</span>
+        <span id="admin-banner-text">欢迎管理员到来</span>
+        <span class="admin-banner-sub">站外权限已生效 · 本线因果对你不构成约束</span>
+      </div>
+
+      <div class="layout">
+        <!-- 左：卷宗列表 -->
+        <nav class="panel panel-list">
+          <div class="panel-title">归档卷宗</div>
+          <div id="file-list" class="file-list"></div>
+
+          <div class="panel-title mt">系统</div>
+          <div class="file-list">
+            <div class="file-item" data-open="search"><span class="ico">⌕</span>全站检索 <span id="search-count" class="badge">0</span></div>
+            <div class="file-item" data-open="recordings"><span class="ico">♪</span>录音记录 <span id="rec-count" class="badge">0</span></div>
+            <div class="file-item" data-open="console"><span class="ico">&gt;_</span>控制台</div>
+          </div>
+          <div class="hint-dim">按 <kbd>~</kbd> 或点「控制台」唤起命令行</div>
+        </nav>
+
+        <!-- 中：阅读区 -->
+        <article class="panel panel-read">
+          <div id="read-title" class="read-title">欢迎，临时访客</div>
+          <div id="read-body" class="read-body">
+            <p>工作站已为你载入归档索引。</p>
+            <p>左侧为你可访问的卷宗。请依次读取、记录，并在完成后执行归档。</p>
+            <p class="dim">你本来只需要浏览卷宗、看完记录，完成归档，退出系统。</p>
+            <p class="dim">——但你可以主动去探索。</p>
+          </div>
+          <div id="read-actions" class="read-actions"></div>
+        </article>
+
+        <!-- 右：任务 / 时间轴 / 状态 -->
+        <aside class="panel panel-side">
+          <div class="panel-title">任务清单</div>
+          <div id="quests" class="quests"></div>
+
+          <div class="panel-title mt" id="side-title">时空线并行视图</div>
+          <div id="timeline" class="timeline"></div>
+
+          <div class="panel-title mt">归档进度</div>
+          <div id="progress" class="progress"></div>
+
+          <div class="panel-title mt">事件日志</div>
+          <div id="eventlog" class="eventlog"></div>
+        </aside>
+      </div>
+
+      <!-- 控制台面板 -->
+      <div id="console-panel" class="console-panel">
+        <div class="console-head">
+          <span>控制台 · root@station-v07 · 只读会话</span>
+          <button id="console-close" class="x-btn" type="button">×</button>
+        </div>
+        <div id="console-out" class="console-out"></div>
+        <div class="console-input-row">
+          <span class="prompt">&gt;</span>
+          <input id="console-in" type="text" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 结局 ==================== -->
+    <section id="screen-end" class="screen">
+      <div class="end-wrap">
+        <div id="end-tag" class="end-tag"></div>
+        <h1 id="end-title"></h1>
+        <div id="end-body" class="end-body"></div>
+        <div id="end-actions" class="end-actions"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="js/puzzles.js"></script>
+<script src="js/story.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
