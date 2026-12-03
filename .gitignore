@@ -16,3 +16,11 @@ desktop.ini
 *.tmp
 *.log
 node_modules/
+
+# 本地开发脚本（不上传，只有作者本地用）
+push.ps1
+push.bat
+一键推送.bat
+
+# 误创建的文件
+Deploy
